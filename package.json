@@ -11,6 +11,9 @@
     "classifyIdea": "tsc ./src/classifyIdea.ts  --target ES2020 --module NodeNext --moduleResolution NodeNext --outDir ./dist && node ./dist/classifyIdea.js",
     "improveIdea": "tsc ./src/improveIdea.ts  --target ES2020 --module NodeNext --moduleResolution NodeNext --outDir ./dist && node ./dist/improveIdea.js",
     "categorizedLoop": "tsc ./src/categorizedLoop.ts --target ES2020 --module NodeNext --moduleResolution NodeNext --outDir ./dist && node ./dist/categorizedLoop.js",
+    "judge-indexing": "tsc ./src/judge/indexing.ts --target ES2020 --module NodeNext --moduleResolution NodeNext --outDir ./dist && node ./dist/judge/indexing.js",
+    "judge": "tsc ./src/judge/judge.ts --target ES2020 --module NodeNext --moduleResolution NodeNext --outDir ./dist && node ./dist/judge/judge.js",
+    "build": "tsc --target ES2020 --module NodeNext --moduleResolution NodeNext --outDir ./dist",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
