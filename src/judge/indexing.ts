@@ -29,7 +29,7 @@ async function mainStep(
   }
   // json/粉末積層箔/idea/Blu-rayレコーダー/Blu-rayディスクへの書き込み/光学ガラス光学樹脂（対物レンズ・コリメータ等）.json
   const searchPath = `${filePath}/idea/${productName}/${productStepName}/${productMaterialName}.json`;
-  let targetIdeas: Idea[];
+  let targetIdeas: Idea[] = [];
   try {
     const fileContent = await fs.readFile(searchPath, "utf-8");
     targetIdeas = JSON.parse(fileContent).map(convertIdea);

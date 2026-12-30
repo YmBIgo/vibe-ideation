@@ -46,6 +46,21 @@ export function getJudgeTreeRoute(tree: JudgeTree, id: string): JudgeTree[] {
   return helper(tree) ? route : [];
 }
 
+export function getAllChildrenRouteFromJudgeTree(tree: JudgeTree, id: string): JudgeTree[][] {
+  const targetNode = findJudgeTreeNode(tree, id);
+  if (!targetNode) return [];
+  const allRoutes: JudgeTree[][] = [];
+  function helper(node: JudgeTree, route: JudgeTree[]) {
+    const newRoute = [...route, node];
+    if (node.children.length === 0) {
+      allRoutes.push(newRoute);
+    }
+    node.children.forEach(child => helper(child, newRoute));
+  }
+  helper(targetNode, []);
+  return allRoutes;
+}
+
 /*
 export const initialJudgeTree: JudgeTree = {
   judgeName: "粉末積層箔の新規用途評価",

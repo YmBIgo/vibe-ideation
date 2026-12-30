@@ -5,6 +5,7 @@ export type LLMType = 'openai' | 'anthropic'
 export const openAIModel = "gpt-6.1-terra";
 export const anthropicModel = "claude-opus-4-8";
 const MAX_RETRY = 3;
+const DECISION_PROBABILITY_THRESHOLD = 0.8;
 
 export const getLLMResponse = async (
   llmType: LLMType,
@@ -61,5 +62,123 @@ export const getLLMResponse = async (
   } catch (error) {
     console.error(`Error occurred while getting LLM response: ${error}`);
     return getLLMResponse(llmType, prompt, systemPrompt, retry + 1);
+  }
+};
+
+export const getLLMDicisionPredicateResponse = async(
+  llmType: LLMType,
+  questions: string[],
+  ids: string[],
+  prompt: string,
+  retry: number = 0
+): Promise<any[]> => {
+  if (retry > MAX_RETRY) {
+    throw new Error("Maximum retry attempts reached");
+  }
+  try {
+    const openAiClient = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY || '',
+    });
+    const decision = await openAiClient.decisions.create({
+      model: "gpt-6-luna",
+      input: prompt,
+      questions: questions.map((q, i) => ({
+        type: "predicate",
+        name: ids[i] ?? `question_${i}`,
+        instructions: q
+      }))
+    });
+    const answer = decision.answers
+      .filter((d) => d.type === "predicate")
+      .filter((d) => d.probability > DECISION_PROBABILITY_THRESHOLD);
+    return answer;
+  } catch (error) {
+    console.error(`Error occurred while getting LLM decision response: ${error}`);
+    return getLLMDicisionPredicateResponse(llmType, questions, ids, prompt, retry + 1);
+  }
+}
+
+type DecisionScore = {
+  id: string;
+  score: number;
+  confidence: number;
+};
+
+export const getLLMDecisionScoreResponse = async (
+  llmType: LLMType,
+  questions: string[],
+  ids: string[],
+  prompt: string,
+  retry: number = 0,
+  model: string = "gpt-6-luna"
+): Promise<DecisionScore[]> => {
+  if (retry > MAX_RETRY) {
+    throw new Error("Maximum retry attempts reached");
+  }
+
+  if (questions.length === 0) return [];
+
+  try {
+    const openAiClient = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY || "",
+    });
+
+    const decision = await openAiClient.decisions.create({
+      model: model,
+      input: prompt,
+      questions: questions.map((q, i) => ({
+        type: "score" as const,
+        name: ids[i] ?? `question_${i}`,
+        instructions: q,
+        levels: [
+          {
+            label: "Very Low",
+            description: "評価基準をほとんど満たさない",
+          },
+          {
+            label: "Low",
+            description: "評価基準を部分的に満たす",
+          },
+          {
+            label: "Medium",
+            description: "評価基準を一定程度満たす",
+          },
+          {
+            label: "High",
+            description: "評価基準を十分に満たす",
+          },
+          {
+            label: "Very High",
+            description: "評価基準を極めて高い水準で満たす",
+          },
+        ],
+      })),
+    });
+
+    return decision.answers.map((d, i) => {
+      if (d.type !== "score") {
+        throw new Error(`Scoring failed: ${ids[i]}`);
+      }
+
+      return {
+        id: ids[i] ?? `question_${i}`,
+        score: d.score / 4,
+        confidence: d.confidence,
+      };
+    });
+
+  } catch (error) {
+    console.error(
+      `Error occurred while getting LLM decision response: ${error}`
+    );
+
+    return getLLMDecisionScoreResponse(
+      llmType,
+      questions,
+      ids,
+      prompt,
+      retry + 1,
+      model
+    );
   }
 };
